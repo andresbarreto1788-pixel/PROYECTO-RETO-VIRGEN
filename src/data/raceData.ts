@@ -281,6 +281,7 @@ export const SPONSORS: Sponsor[] = [
   { name: "Gordos Gourmet", logo: "/images/logo-gordos-gourmet.png" },
   { name: "Punto Technology", logo: "/images/logo-punto-technology.png" },
   { name: "Salón Artístico", logo: "/images/logo-salon-artistico.png" },
+  { name: "El Salón Beauty & Nails", logo: "/images/logo-el-salon-beauty-nails.jpeg" },
   { name: "Grupo Visú", logo: "/images/logo-grupo-visu.png" },
   { name: "Posada La Travesía", logo: "/images/logo-posada-la-travesia.png", href: lodgingWhatsAppUrl("la-travesia") },
   { name: "Roof Terraza", logo: "/images/logo-roof-terraza.png" },
