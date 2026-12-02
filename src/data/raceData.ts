@@ -285,5 +285,6 @@ export const SPONSORS: Sponsor[] = [
   { name: "Grupo Visú", logo: "/images/logo-grupo-visu.png" },
   { name: "Posada La Travesía", logo: "/images/logo-posada-la-travesia.png", href: lodgingWhatsAppUrl("la-travesia") },
   { name: "Roof Terraza", logo: "/images/logo-roof-terraza.png" },
+  { name: "Sarcos Restaurant", logo: "/images/logo-sarcos-restaurante.png" },
   { name: "Caneca Turística", logo: "/images/logo-caneca-turistica.png", href: lodgingWhatsAppUrl("caneca-turistica") },
 ];
