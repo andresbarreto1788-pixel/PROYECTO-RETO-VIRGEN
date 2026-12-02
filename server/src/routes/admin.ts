@@ -9,7 +9,7 @@ import { serializeAthlete } from "../lib/serialize.js";
 import { generateCertificatePdf } from "../services/certificateService.js";
 import { dispatchCertificateEmail } from "../services/certificateDispatch.js";
 import { mergeDuplicateAthletes } from "../services/mergeDuplicatesService.js";
-import { recomputeAthletePaymentStatus } from "../services/paymentService.js";
+import { approveFullPaymentAndAssignBib, recomputeAthletePaymentStatus } from "../services/paymentService.js";
 
 export const adminRouter = Router();
 
@@ -350,6 +350,26 @@ adminRouter.patch("/athletes/:id/payment", requireAdmin, validateBody(paymentAct
   } finally {
     client.release();
   }
+});
+
+// --- Aprobar solvencia desde el listado de atletas --------------------------
+
+// Este acceso reproduce la aprobación total del CRM desde la vista principal
+// de atletas: registra únicamente el saldo faltante, asigna dorsal y despacha
+// el certificado/QR por correo cuando el atleta tiene email.
+adminRouter.post("/athletes/:id/approve-full-payment", requireAdmin, async (req, res) => {
+  const result = await approveFullPaymentAndAssignBib(String(req.params.id));
+  if (!result) {
+    res.status(404).json({ error: "Atleta no encontrado." });
+    return;
+  }
+
+  res.json({
+    athlete: serializeAthlete(result.athlete),
+    becamePaid: result.becamePaid,
+    bibAssigned: result.bibAssigned,
+    certificateQueued: result.certificateQueued,
+  });
 });
 
 // --- Fusionar inscripciones duplicadas -------------------------------------

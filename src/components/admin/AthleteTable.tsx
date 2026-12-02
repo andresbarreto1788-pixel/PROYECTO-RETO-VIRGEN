@@ -1,6 +1,6 @@
 import { Download, Pencil, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { API_BASE, ApiError, adminDelete, adminDownloadCertificate, adminDownloadExport, adminGet, adminPatch } from "../../lib/api";
+import { API_BASE, ApiError, adminDelete, adminDownloadCertificate, adminDownloadExport, adminGet, adminPatch, adminPost } from "../../lib/api";
 import { formatBs, formatUsd } from "../../lib/format";
 import type { Athlete, AthleteListResponse, AthleteRoute, PaymentStatus } from "../../types/admin";
 import { AddPaymentModal } from "./AddPaymentModal";
@@ -43,6 +43,7 @@ export function AthleteTable({ onMutated }: AthleteTableProps) {
   const [busyAthleteId, setBusyAthleteId] = useState<string | null>(null);
   const [editingAthlete, setEditingAthlete] = useState<Athlete | null>(null);
   const [payingAthlete, setPayingAthlete] = useState<Athlete | null>(null);
+  const [approvingAthlete, setApprovingAthlete] = useState<Athlete | null>(null);
   const [deletingAthlete, setDeletingAthlete] = useState<Athlete | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [editingStateId, setEditingStateId] = useState<string | null>(null);
@@ -99,6 +100,20 @@ export function AthleteTable({ onMutated }: AthleteTableProps) {
 
   function handleAddPayment(athlete: Athlete) {
     setPayingAthlete(athlete);
+  }
+
+  async function handleConfirmApproveFullPayment() {
+    if (!approvingAthlete) return;
+    const athlete = approvingAthlete;
+    setApprovingAthlete(null);
+    await runAction(athlete.id, async () => {
+      const result = await adminPost<{ certificateQueued: boolean }>(`/api/admin/athletes/${athlete.id}/approve-full-payment`, {});
+      setActionError(
+        result.certificateQueued
+          ? "Solvencia aprobada: dorsal asignado y certificado enviado al correo registrado."
+          : "Solvencia aprobada y dorsal asignado. El atleta no tiene correo registrado para enviar el certificado.",
+      );
+    });
   }
 
   function handleDelete(athlete: Athlete) {
@@ -305,6 +320,14 @@ export function AthleteTable({ onMutated }: AthleteTableProps) {
                       </button>
                       <button
                         type="button"
+                        disabled={busy || athlete.paymentStatus === "PAID"}
+                        onClick={() => setApprovingAthlete(athlete)}
+                        className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-emerald-400 disabled:opacity-30"
+                      >
+                        Aprobar Solvencia
+                      </button>
+                      <button
+                        type="button"
                         disabled={busy || !athlete.payments?.some((p) => p.status === "PENDING")}
                         onClick={() => handleReject(athlete)}
                         className="rounded-full bg-red-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-red-400 disabled:opacity-30"
@@ -402,6 +425,16 @@ export function AthleteTable({ onMutated }: AthleteTableProps) {
             load();
             onMutated();
           }}
+        />
+      )}
+
+      {approvingAthlete && (
+        <ConfirmDialog
+          title="Aprobar solvencia"
+          message={`¿Confirmas que ${approvingAthlete.fullName} está solvente? Se registrará el saldo pendiente, se asignará su dorsal y se enviará el certificado con QR para paddock al correo registrado.`}
+          confirmLabel="Aprobar y asignar dorsal"
+          onConfirm={handleConfirmApproveFullPayment}
+          onCancel={() => setApprovingAthlete(null)}
         />
       )}
 

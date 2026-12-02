@@ -34,6 +34,8 @@ export async function recomputeAthletePaymentStatus(client: PoolClient, athleteI
 export interface ApproveFullPaymentResult {
   athlete: Record<string, unknown>;
   becamePaid: boolean;
+  bibAssigned: boolean;
+  certificateQueued: boolean;
 }
 
 // Usado por el botón "Aprobar Pago Completo" del CRM: cierra el saldo pendiente con un
@@ -43,6 +45,7 @@ export interface ApproveFullPaymentResult {
 export async function approveFullPaymentAndAssignBib(athleteId: string): Promise<ApproveFullPaymentResult | null> {
   const client = await pool.connect();
   let becamePaid: boolean;
+  let bibAssigned = false;
   try {
     await client.query("BEGIN");
 
@@ -77,6 +80,7 @@ export async function approveFullPaymentAndAssignBib(athleteId: string): Promise
     if (status === "PAID" && before.bib_number == null) {
       const bibRes = await client.query("SELECT nextval('bib_number_seq') AS bib");
       await client.query("UPDATE athletes SET bib_number = $1 WHERE id = $2", [bibRes.rows[0].bib, athleteId]);
+      bibAssigned = true;
     }
 
     const afterRes = await client.query("SELECT * FROM athletes WHERE id = $1", [athleteId]);
@@ -84,7 +88,8 @@ export async function approveFullPaymentAndAssignBib(athleteId: string): Promise
 
     const athlete = afterRes.rows[0];
 
-    if (becamePaid && athlete.email) {
+    const certificateQueued = Boolean(athlete.email) && (becamePaid || bibAssigned);
+    if (certificateQueued) {
       dispatchCertificateEmail({
         athleteId: athlete.id,
         fullName: athlete.full_name,
@@ -98,7 +103,7 @@ export async function approveFullPaymentAndAssignBib(athleteId: string): Promise
       }).catch((err) => console.error("Error despachando certificado tras aprobación manual:", err));
     }
 
-    return { athlete, becamePaid };
+    return { athlete, becamePaid, bibAssigned, certificateQueued };
   } catch (err) {
     await client.query("ROLLBACK");
     throw err;
